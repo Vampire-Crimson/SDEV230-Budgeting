@@ -3,11 +3,13 @@
 #include <limits>
 #include <vector>
 #include <string>
+#include <memory> // improves memory management
 #include "Income.h"
 #include "Expense.h"
 
 int main() {
-    std::vector<Transaction*> transactions; // holds every transaction the user adds
+    std::vector<std::unique_ptr<Transaction>> transactions; // holds every transaction the user adds
+    // unique_ptr will free the memory of its objects automatically
     int choice = -1; // used for menu navigation
 
     // main menu
@@ -39,7 +41,7 @@ int main() {
                     std::cin.clear();
                     std::cout << "Invalid amount. Income not added.\n";
                 } else {
-                    transactions.push_back(new Income(description, amount));
+                    transactions.push_back(std::make_unique<Income>(description, amount));
                     std::cout << "Income added.\n";
                 }
                 std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
@@ -58,7 +60,7 @@ int main() {
                     std::cin.clear();
                     std::cout << "Invalid amount. Expense not added.\n";
                 } else {
-                    transactions.push_back(new Expense(description, amount));
+                    transactions.push_back(std::make_unique<Expense>(description, amount));
                     std::cout << "Expense added.\n";
                 }
                 std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
@@ -81,19 +83,13 @@ int main() {
                 break;
 
             case 0:
-                std::cout << "Exiting program...";
+                std::cout << "\nExiting program...";
                 break;
 
             default:
                 std::cout << "Invalid choice. Please enter a number from 0 to 3.\n";
         }
     } while (choice != 0);
-
-    // free the memory - every new needs a matching delete
-    for (unsigned int i = 0; i < transactions.size(); i++) {
-        delete transactions[i];
-    }
-    transactions.clear();
 
     return 0;
 }
