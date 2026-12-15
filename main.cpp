@@ -1,15 +1,10 @@
 #include <iostream>
-#include <iomanip>
 #include <limits>
-#include <vector>
 #include <string>
-#include <memory> // improves memory management
-#include "Income.h"
-#include "Expense.h"
+#include "Account.h"
 
 int main() {
-    std::vector<std::unique_ptr<Transaction>> transactions; // holds every transaction the user adds
-    // unique_ptr will free the memory of its objects automatically
+    Account account; // holds every transaction the user adds
     int choice = -1; // used for menu navigation
 
     // main menu
@@ -41,7 +36,7 @@ int main() {
                     std::cin.clear();
                     std::cout << "Invalid amount. Income not added.\n";
                 } else {
-                    transactions.push_back(std::make_unique<Income>(description, amount));
+                    account.addIncome(description, amount);
                     std::cout << "Income added.\n";
                 }
                 std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
@@ -60,7 +55,7 @@ int main() {
                     std::cin.clear();
                     std::cout << "Invalid amount. Expense not added.\n";
                 } else {
-                    transactions.push_back(std::make_unique<Expense>(description, amount));
+                    account.addExpense(description, amount);
                     std::cout << "Expense added.\n";
                 }
                 std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
@@ -68,18 +63,7 @@ int main() {
             }
 
             case 3:
-                if (transactions.empty()) {
-                    std::cout << "No transactions yet.\n";
-                } else {
-                    // always show two decimal places, e.g. 50.00
-                    std::cout << std::fixed << std::setprecision(2);
-                    for (unsigned int i = 0; i < transactions.size(); i++) {
-                        std::cout << i + 1 << ". "
-                                  << transactions[i]->getTypeLabel() << ": "
-                                  << transactions[i]->getDescription() << " "
-                                  << transactions[i]->getSignedAmount() << "\n";
-                    }
-                }
+                account.printTransactions();
                 break;
 
             case 0:
