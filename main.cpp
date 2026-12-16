@@ -12,8 +12,9 @@ int main() {
         std::cout << "\n[1] Add income\n"
                   << "[2] Add expense\n"
                   << "[3] List all transactions\n"
+                  << "[4] View summary\n"
                   << "[0] Quit\n"
-                  << "Enter your choice (0-3): ";
+                  << "Enter your choice (0-4): ";
 
         // if the user typed something that isn't a number, reset cin
         if (!(std::cin >> choice)) {
@@ -66,12 +67,16 @@ int main() {
                 account.printTransactions();
                 break;
 
+            case 4:
+                account.printSummary();
+                break;
+
             case 0:
                 std::cout << "\nExiting program...";
                 break;
 
             default:
-                std::cout << "Invalid choice. Please enter a number from 0 to 3.\n";
+                std::cout << "Invalid choice. Please enter a number from 0 to 4.\n";
         }
     } while (choice != 0);
 

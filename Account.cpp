@@ -28,3 +28,24 @@ void Account::printTransactions() const {
                   << transactions[i]->getSignedAmount() << "\n";
     }
 }
+
+// prints total income, total expenses, and the resulting balance
+void Account::printSummary() const {
+    double totalIncome = 0;
+    double totalExpenses = 0;
+
+    for (unsigned int i = 0; i < transactions.size(); i++) {
+        double signedAmount = transactions[i]->getSignedAmount();
+        // amounts are stored as positive numbers, so the sign alone tells income from expense
+        if (signedAmount > 0) {
+            totalIncome += signedAmount;
+        } else {
+            totalExpenses += -signedAmount;
+        }
+    }
+
+    std::cout << std::fixed << std::setprecision(2);
+    std::cout << "Total income:   " << totalIncome << "\n"
+              << "Total expenses: " << totalExpenses << "\n"
+              << "Balance:        " << totalIncome - totalExpenses << "\n";
+}

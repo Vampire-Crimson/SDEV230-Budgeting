@@ -14,6 +14,7 @@ class Account {
 
         // display
         void printTransactions() const;
+        void printSummary() const;
 
     private:
         // each unique_ptr frees its transaction automatically when the Account is destroyed
