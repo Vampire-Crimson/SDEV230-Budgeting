@@ -2,7 +2,9 @@
 #include <iomanip>
 #include <iostream>
 #include <fstream>
+#include <sstream>
 #include <stdexcept>
+#include <utility>
 #include "Income.h"
 #include "Expense.h"
 
@@ -70,4 +72,56 @@ void Account::saveToFile(const std::string& filename) const {
     if (!file) {
         throw std::runtime_error("Error while writing to " + filename + ".");
     }
+}
+
+// replaces the current transactions with those stored in a text file
+// returns how many entries were loaded and how many lines were skipped
+LoadResult Account::loadFromFile(const std::string& filename) {
+    std::ifstream file(filename);
+    if (!file) {
+        throw std::runtime_error("Could not open " + filename + " for reading.");
+    }
+
+    // load into a temporary vector, so the current data is only replaced once reading is done
+    std::vector<std::unique_ptr<Transaction>> loaded;
+    int skippedLines = 0;
+    std::string line;
+
+    while (std::getline(file, line)) {
+        if (line.empty()) {
+            continue; // ignore blank lines
+        }
+
+        std::istringstream lineStream(line);
+        std::string label;
+        double amount = 0;
+        std::string description;
+
+        // the first two words are the type and the amount; the rest of the line is the description
+        if (!(lineStream >> label >> amount)) {
+            skippedLines++;
+            continue;
+        }
+        std::getline(lineStream >> std::ws, description);
+
+        // reject non-positive amounts and missing descriptions
+        if (amount <= 0 || description.empty()) {
+            skippedLines++;
+            continue;
+        }
+
+        if (label == "Income") {
+            loaded.push_back(std::make_unique<Income>(description, amount));
+        } else if (label == "Expense") {
+            loaded.push_back(std::make_unique<Expense>(description, amount));
+        } else {
+            skippedLines++; // unknown type
+        }
+    }
+
+    LoadResult result;
+    result.loaded = static_cast<int>(loaded.size()); // count before the vector is moved
+    result.skipped = skippedLines;
+    transactions = std::move(loaded);
+    return result;
 }

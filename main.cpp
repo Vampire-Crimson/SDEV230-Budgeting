@@ -15,8 +15,9 @@ int main() {
                   << "[3] List all transactions\n"
                   << "[4] View summary\n"
                   << "[5] Save to file\n"
+                  << "[6] Load from file\n"
                   << "[0] Quit\n"
-                  << "Enter your choice (0-5): ";
+                  << "Enter your choice (0-6): ";
 
         // if the user typed something that isn't a number, reset cin
         if (!(std::cin >> choice)) {
@@ -82,12 +83,38 @@ int main() {
                 }
                 break;
 
+            case 6: { // user selected "Load from file"
+                std::cout << "Loading will replace everything currently in the program. "
+                          << "Any unsaved entries will be lost.\n"
+                          << "Continue? (Y/N): ";
+                std::string answer;
+                std::getline(std::cin, answer);
+
+                // anything other than y or Y cancels, so a stray keypress can't erase data
+                if (answer != "y" && answer != "Y") {
+                    std::cout << "Load cancelled. No changes were made.\n";
+                    break;
+                }
+
+                try {
+                    LoadResult result = account.loadFromFile("budget.txt");
+                    std::cout << "Entries loaded: " << result.loaded << "\n";
+                    if (result.skipped > 0) {
+                        std::cout << "Entries that could not be loaded: " << result.skipped << "\n";
+                    }
+                } catch (const std::exception& error) {
+                    std::cout << "Load failed: " << error.what() << "\n"
+                              << "No changes were made.\n";
+                }
+                break;
+            }
+
             case 0:
                 std::cout << "\nExiting program...";
                 break;
 
             default:
-                std::cout << "Invalid choice. Please enter a number from 0 to 5.\n";
+                std::cout << "Invalid choice. Please enter a number from 0 to 6.\n";
         }
     } while (choice != 0);
 
