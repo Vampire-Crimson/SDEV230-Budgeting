@@ -3,6 +3,7 @@
 #include <limits>
 #include <string>
 #include <exception>
+#include <cmath>
 #include "Account.h"
 
 // returns true if the text is empty or contains only spaces and tabs
@@ -14,6 +15,16 @@ bool isBlank(const std::string& text) {
 bool fileExists(const std::string& filename) {
     std::ifstream file(filename);
     return file.good();
+}
+
+// returns true if the amount is at least one cent and has no fractions of a cent
+bool isValidAmount(double amount) {
+    if (amount < 0.01) {
+        return false;
+    }
+    // doubles are slightly inexact, so allow a tiny tolerance when checking for whole cents
+    double cents = amount * 100;
+    return std::fabs(cents - std::round(cents)) < 0.000001;
 }
 
 int main() {
@@ -58,11 +69,13 @@ int main() {
                     break;
                 }
 
-                std::cout << "Enter the amount as a positive number: ";
-                if (!(std::cin >> amount) || amount <= 0) {
-                    std::cin.clear();
-                    std::cout << "Invalid amount. Income not added.\n";
+                std::cout << "Enter the amount (for example 12.50): ";
+                if (!(std::cin >> amount) || !isValidAmount(amount)) {
+                    std::cin.clear();                        std::cout << "Invalid amount. Use a number of at least 0.01 "
+                              << "with no more than two decimal places. Income not added.\n";
                 } else {
+                    // store exactly the cents the user meant
+                    amount = std::round(amount * 100) / 100;
                     account.addIncome(description, amount);
                     std::cout << "Income added.\n";
                 }
@@ -83,11 +96,14 @@ int main() {
                     break;
                 }
 
-                std::cout << "Enter the amount as a positive number: ";
-                if (!(std::cin >> amount) || amount <= 0) {
+                std::cout << "Enter the amount (for example 12.50): ";
+                if (!(std::cin >> amount) || !isValidAmount(amount)) {
                     std::cin.clear();
-                    std::cout << "Invalid amount. Expense not added.\n";
+                    std::cout << "Invalid amount. Use a number of at least 0.01 "
+                              << "with no more than two decimal places. Expense not added.\n";
                 } else {
+                    // store exactly the cents the user meant
+                    amount = std::round(amount * 100) / 100;
                     account.addExpense(description, amount);
                     std::cout << "Expense added.\n";
                 }
