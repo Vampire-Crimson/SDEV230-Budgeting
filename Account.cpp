@@ -1,6 +1,8 @@
 #include "Account.h"
 #include <iomanip>
 #include <iostream>
+#include <fstream>
+#include <stdexcept>
 #include "Income.h"
 #include "Expense.h"
 
@@ -48,4 +50,24 @@ void Account::printSummary() const {
     std::cout << "Total income:   " << totalIncome << "\n"
               << "Total expenses: " << totalExpenses << "\n"
               << "Balance:        " << totalIncome - totalExpenses << "\n";
+}
+
+// writes every transaction to a text file, one per line: type, amount, description
+void Account::saveToFile(const std::string& filename) const {
+    std::ofstream file(filename);
+    if (!file) {
+        throw std::runtime_error("Could not open " + filename + " for writing.");
+    }
+
+    file << std::fixed << std::setprecision(2);
+    for (unsigned int i = 0; i < transactions.size(); i++) {
+        file << transactions[i]->getTypeLabel() << " "
+             << transactions[i]->getAmount() << " "
+             << transactions[i]->getDescription() << "\n";
+    }
+
+    // streams don't throw on their own, so check whether the writing succeeded
+    if (!file) {
+        throw std::runtime_error("Error while writing to " + filename + ".");
+    }
 }

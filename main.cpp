@@ -1,6 +1,7 @@
 #include <iostream>
 #include <limits>
 #include <string>
+#include <exception>
 #include "Account.h"
 
 int main() {
@@ -13,8 +14,9 @@ int main() {
                   << "[2] Add expense\n"
                   << "[3] List all transactions\n"
                   << "[4] View summary\n"
+                  << "[5] Save to file\n"
                   << "[0] Quit\n"
-                  << "Enter your choice (0-4): ";
+                  << "Enter your choice (0-5): ";
 
         // if the user typed something that isn't a number, reset cin
         if (!(std::cin >> choice)) {
@@ -71,12 +73,21 @@ int main() {
                 account.printSummary();
                 break;
 
+            case 5:
+                try {
+                    account.saveToFile("budget.txt");
+                    std::cout << "Saved to budget.txt.\n";
+                } catch (const std::exception& error) {
+                    std::cout << "Save failed: " << error.what() << "\n";
+                }
+                break;
+
             case 0:
                 std::cout << "\nExiting program...";
                 break;
 
             default:
-                std::cout << "Invalid choice. Please enter a number from 0 to 4.\n";
+                std::cout << "Invalid choice. Please enter a number from 0 to 5.\n";
         }
     } while (choice != 0);
 

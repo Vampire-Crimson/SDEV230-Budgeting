@@ -16,6 +16,9 @@ class Account {
         void printTransactions() const;
         void printSummary() const;
 
+        // saving
+        void saveToFile(const std::string& filename) const;
+
     private:
         // each unique_ptr frees its transaction automatically when the Account is destroyed
         std::vector<std::unique_ptr<Transaction>> transactions;
