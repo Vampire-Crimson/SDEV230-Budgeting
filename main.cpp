@@ -1,8 +1,20 @@
 #include <iostream>
+#include <fstream>
 #include <limits>
 #include <string>
 #include <exception>
 #include "Account.h"
+
+// returns true if the text is empty or contains only spaces and tabs
+bool isBlank(const std::string& text) {
+    return text.find_first_not_of(" \t") == std::string::npos;
+}
+
+// returns true if the file can be opened for reading, meaning it already exists
+bool fileExists(const std::string& filename) {
+    std::ifstream file(filename);
+    return file.good();
+}
 
 int main() {
     Account account; // holds every transaction the user adds
@@ -21,6 +33,11 @@ int main() {
 
         // if the user typed something that isn't a number, reset cin
         if (!(std::cin >> choice)) {
+            // if input has ended entirely, no further choice can ever be read, so exit
+            if (std::cin.eof()) {
+                std::cout << "\nInput ended. Exiting program...";
+                break;
+            }
             std::cin.clear();
             choice = -1;
         }
@@ -34,6 +51,12 @@ int main() {
 
                 std::cout << "Enter a description: ";
                 std::getline(std::cin, description);
+
+                // a blank description would be skipped as damaged when the file is loaded
+                if (isBlank(description)) {
+                    std::cout << "Description cannot be empty. Income not added.\n";
+                    break;
+                }
 
                 std::cout << "Enter the amount as a positive number: ";
                 if (!(std::cin >> amount) || amount <= 0) {
@@ -53,6 +76,12 @@ int main() {
 
                 std::cout << "Enter a description: ";
                 std::getline(std::cin, description);
+
+                // a blank description would be skipped as damaged when the file is loaded
+                if (isBlank(description)) {
+                    std::cout << "Description cannot be empty. Expense not added.\n";
+                    break;
+                }
 
                 std::cout << "Enter the amount as a positive number: ";
                 if (!(std::cin >> amount) || amount <= 0) {
@@ -74,7 +103,21 @@ int main() {
                 account.printSummary();
                 break;
 
-            case 5:
+            case 5: { // user selected "Save to file"
+                // saving replaces the whole file, so confirm first if one already exists
+                if (fileExists("budget.txt")) {
+                    std::cout << "Saving will replace the data already stored in budget.txt.\n"
+                              << "Continue? (Y/N): ";
+                    std::string answer;
+                    std::getline(std::cin, answer);
+
+                    // anything other than y or Y cancels, so a stray keypress can't overwrite data
+                    if (answer != "y" && answer != "Y") {
+                        std::cout << "Save cancelled. No changes were made.\n";
+                        break;
+                    }
+                }
+
                 try {
                     account.saveToFile("budget.txt");
                     std::cout << "Saved to budget.txt.\n";
@@ -82,6 +125,7 @@ int main() {
                     std::cout << "Save failed: " << error.what() << "\n";
                 }
                 break;
+            }
 
             case 6: { // user selected "Load from file"
                 std::cout << "Loading will replace everything currently in the program. "
