@@ -7,7 +7,7 @@
 class Income : public Transaction {
     public:
         // constructor
-        Income(const std::string& description, double amount);
+        Income(const std::string& description, double amount, const Date& date);
 
         // functions required by Transaction
         double getSignedAmount() const override;

@@ -14,9 +14,9 @@ struct LoadResult {
 // a single bank account: owns every transaction recorded in it
 class Account {
     public:
-        // adding transactions
-        void addIncome(const std::string& description, double amount);
-        void addExpense(const std::string& description, double amount);
+        // adding transactions; each is stored in date order
+        void addIncome(const std::string& description, double amount, const Date& date);
+        void addExpense(const std::string& description, double amount, const Date& date);
 
         // display
         void printTransactions() const;

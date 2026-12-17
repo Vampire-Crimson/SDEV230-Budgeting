@@ -3,6 +3,7 @@
 #include <limits>
 #include <string>
 #include <exception>
+#include <stdexcept>
 #include <cmath>
 #include "Account.h"
 
@@ -25,6 +26,27 @@ bool isValidAmount(double amount) {
     // doubles are slightly inexact, so allow a tiny tolerance when checking for whole cents
     double cents = amount * 100;
     return std::fabs(cents - std::round(cents)) < 0.000001;
+}
+
+// asks the user for a date; pressing Enter uses today's date
+// returns false (after explaining why) if the text is not a valid date
+bool readDate(Date& date) {
+    std::cout << "Enter the date (YYYY-MM-DD), or press Enter for today: ";
+    std::string text;
+    std::getline(std::cin, text);
+
+    if (isBlank(text)) {
+        date = Date::today();
+        return true;
+    }
+
+    try {
+        date = Date::parse(text);
+        return true;
+    } catch (const std::invalid_argument& error) {
+        std::cout << "Invalid date: " << error.what() << "\n";
+        return false;
+    }
 }
 
 int main() {
@@ -71,15 +93,26 @@ int main() {
 
                 std::cout << "Enter the amount (for example 12.50): ";
                 if (!(std::cin >> amount) || !isValidAmount(amount)) {
-                    std::cin.clear();                        std::cout << "Invalid amount. Use a number of at least 0.01 "
+                    std::cin.clear();
+                    std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+                    std::cout << "Invalid amount. Use a number of at least 0.01 "
                               << "with no more than two decimal places. Income not added.\n";
-                } else {
-                    // store exactly the cents the user meant
-                    amount = std::round(amount * 100) / 100;
-                    account.addIncome(description, amount);
-                    std::cout << "Income added.\n";
+                    break;
                 }
+                // discard the rest of the amount line before reading the date
                 std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+
+                // store exactly the cents the user meant
+                amount = std::round(amount * 100) / 100;
+
+                Date date = Date::today();
+                if (!readDate(date)) {
+                    std::cout << "Income not added.\n";
+                    break;
+                }
+
+                account.addIncome(description, amount, date);
+                std::cout << "Income added.\n";
                 break;
             }
 
@@ -99,15 +132,25 @@ int main() {
                 std::cout << "Enter the amount (for example 12.50): ";
                 if (!(std::cin >> amount) || !isValidAmount(amount)) {
                     std::cin.clear();
+                    std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
                     std::cout << "Invalid amount. Use a number of at least 0.01 "
                               << "with no more than two decimal places. Expense not added.\n";
-                } else {
-                    // store exactly the cents the user meant
-                    amount = std::round(amount * 100) / 100;
-                    account.addExpense(description, amount);
-                    std::cout << "Expense added.\n";
+                    break;
                 }
+                // discard the rest of the amount line before reading the date
                 std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+
+                // store exactly the cents the user meant
+                amount = std::round(amount * 100) / 100;
+
+                Date date = Date::today();
+                if (!readDate(date)) {
+                    std::cout << "Expense not added.\n";
+                    break;
+                }
+
+                account.addExpense(description, amount, date);
+                std::cout << "Expense added.\n";
                 break;
             }
 

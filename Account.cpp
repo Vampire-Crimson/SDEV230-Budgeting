@@ -8,17 +8,33 @@
 #include "Income.h"
 #include "Expense.h"
 
-// creates an Income object and stores a pointer to it
-void Account::addIncome(const std::string& description, double amount) {
-    transactions.push_back(std::make_unique<Income>(description, amount));
+// inserts a transaction so the list stays in date order
+// transactions with the same date stay in the order they were entered
+static void insertInDateOrder(std::vector<std::unique_ptr<Transaction>>& list,
+                              std::unique_ptr<Transaction> transaction) {
+    // find the first existing transaction dated later than the new one
+    unsigned int position = list.size();
+    for (unsigned int i = 0; i < list.size(); i++) {
+        if (transaction->getDate() < list[i]->getDate()) {
+            position = i;
+            break;
+        }
+    }
+    // the vector takes ownership of the transaction, so it is moved in
+    list.insert(list.begin() + position, std::move(transaction));
 }
 
-// creates an Expense object and stores a pointer to it
-void Account::addExpense(const std::string& description, double amount) {
-    transactions.push_back(std::make_unique<Expense>(description, amount));
+// creates an Income object and stores a pointer to it in date order
+void Account::addIncome(const std::string& description, double amount, const Date& date) {
+    insertInDateOrder(transactions, std::make_unique<Income>(description, amount, date));
 }
 
-// prints every transaction, numbered, with its signed amount
+// creates an Expense object and stores a pointer to it in date order
+void Account::addExpense(const std::string& description, double amount, const Date& date) {
+    insertInDateOrder(transactions, std::make_unique<Expense>(description, amount, date));
+}
+
+// prints every transaction with its date and signed amount
 void Account::printTransactions() const {
     if (transactions.empty()) {
         std::cout << "No transactions yet.\n";
@@ -28,7 +44,8 @@ void Account::printTransactions() const {
     // always show two decimal places
     std::cout << std::fixed << std::setprecision(2);
     for (unsigned int i = 0; i < transactions.size(); i++) {
-        std::cout << transactions[i]->getDescription() << " "
+        std::cout << transactions[i]->getDate().toString() << " "
+                  << transactions[i]->getDescription() << " "
                   << transactions[i]->getSignedAmount() << "\n";
     }
 }
@@ -54,7 +71,7 @@ void Account::printSummary() const {
               << "Balance:        " << totalIncome - totalExpenses << "\n";
 }
 
-// writes every transaction to a text file, one per line: type, amount, description
+// writes every transaction to a text file, one per line: type, amount, date, description
 void Account::saveToFile(const std::string& filename) const {
     std::ofstream file(filename);
     if (!file) {
@@ -65,6 +82,7 @@ void Account::saveToFile(const std::string& filename) const {
     for (unsigned int i = 0; i < transactions.size(); i++) {
         file << transactions[i]->getTypeLabel() << " "
              << transactions[i]->getAmount() << " "
+             << transactions[i]->getDate().toString() << " "
              << transactions[i]->getDescription() << "\n";
     }
 
@@ -95,27 +113,34 @@ LoadResult Account::loadFromFile(const std::string& filename) {
         std::istringstream lineStream(line);
         std::string label;
         double amount = 0;
+        std::string dateText;
         std::string description;
 
-        // the first two words are the type and the amount; the rest of the line is the description
-        if (!(lineStream >> label >> amount)) {
+        // the first three words are the type, amount, and date; the rest of the line is the description
+        if (!(lineStream >> label >> amount >> dateText)) {
             skippedLines++;
             continue;
         }
         std::getline(lineStream >> std::ws, description);
 
-        // reject non-positive amounts and missing descriptions
-        if (amount <= 0 || description.empty()) {
+        // reject amounts under one cent and missing descriptions
+        if (amount < 0.01 || description.empty()) {
             skippedLines++;
             continue;
         }
 
-        if (label == "Income") {
-            loaded.push_back(std::make_unique<Income>(description, amount));
-        } else if (label == "Expense") {
-            loaded.push_back(std::make_unique<Expense>(description, amount));
-        } else {
-            skippedLines++; // unknown type
+        try {
+            Date date = Date::parse(dateText);
+
+            if (label == "Income") {
+                insertInDateOrder(loaded, std::make_unique<Income>(description, amount, date));
+            } else if (label == "Expense") {
+                insertInDateOrder(loaded, std::make_unique<Expense>(description, amount, date));
+            } else {
+                skippedLines++; // unknown type
+            }
+        } catch (const std::invalid_argument&) {
+            skippedLines++; // date is badly formatted or does not exist
         }
     }
 
